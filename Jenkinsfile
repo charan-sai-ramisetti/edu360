@@ -9,13 +9,12 @@ pipeline {
         PEM_KEY = '/var/jenkins_home/.ssh/edu360.pem'
     }
 
+    stages {
         stage('Build Frontend') {
             steps {
                 dir('edu360-frontend') {
                     sh '''
                         echo "⚙️ Installing Frontend Dependencies..."
-                       
-
                         npm run build
                     '''
                 }
