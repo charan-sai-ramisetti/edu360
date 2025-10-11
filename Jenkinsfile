@@ -9,32 +9,6 @@ pipeline {
         PEM_KEY = '/var/jenkins_home/.ssh/edu360.pem'
     }
 
-    stages {
-        stage('Checkout') {
-            steps {
-                git branch: 'main', url: 'https://github.com/charan-sai-ramisetti/edu360.git'
-            }
-        }
-
-        stage('Build Backend') {
-            steps {
-                dir('edu360-backend') {
-                    sh 'mvn clean package -DskipTests'
-                }
-            }
-        }
-
-        stage('Deploy Backend to EC2') {
-            steps {
-                sh '''
-                    echo "🚀 Deploying Backend to EC2..."
-                    scp -i ${PEM_KEY} -o StrictHostKeyChecking=no edu360-backend/target/Edu360-0.0.1-SNAPSHOT.jar ${EC2_USER}@${EC2_HOST}:/home/ec2-user/backend.jar
-                    ssh -i ${PEM_KEY} -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} "pkill -f backend.jar || true"
-                    ssh -i ${PEM_KEY} -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} "nohup java -jar /home/ec2-user/backend.jar > /home/ec2-user/backend.log 2>&1 &"
-                '''
-            }
-        }
-
         stage('Build Frontend') {
             steps {
                 dir('edu360-frontend') {
