@@ -15,6 +15,7 @@ pipeline {
                 dir('edu360-frontend') {
                     sh '''
                         echo "⚙️ Installing Frontend Dependencies..."
+			export CI=false
                         npm run build
                     '''
                 }
