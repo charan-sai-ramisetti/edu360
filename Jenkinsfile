@@ -23,15 +23,18 @@ pipeline {
         }
 
         stage('Deploy Frontend to S3') {
-            steps {
-                dir('edu360-frontend') {
-                    sh '''
-                        echo "🚀 Deploying Frontend to S3..."
-                        aws s3 sync build/ s3://${S3_BUCKET}/ --delete
-                    '''
-                }
+    steps {
+        dir('edu360-frontend') {
+            withAWS(credentials: 'aws-edu360', region: "${AWS_DEFAULT_REGION}") {
+                sh '''
+                    echo "🚀 Deploying Frontend to S3..."
+                    aws s3 sync build/ s3://${S3_BUCKET}/ --delete
+                '''
             }
         }
+    }
+}
+
     }
 
     post {
