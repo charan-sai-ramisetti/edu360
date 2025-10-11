@@ -40,9 +40,7 @@ pipeline {
                 dir('edu360-frontend') {
                     sh '''
                         echo "⚙️ Installing Frontend Dependencies..."
-                        rm -rf node_modules package-lock.json || true
-                        npm cache clean --force
-                        npm install --legacy-peer-deps --fetch-timeout=60000
+                       
 
                         npm run build
                     '''
