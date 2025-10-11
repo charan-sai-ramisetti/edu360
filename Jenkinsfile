@@ -2,11 +2,11 @@ pipeline {
     agent any
 
     environment {
-        // Path to the SSH key inside Jenkins container
-        SSH_KEY = "/var/jenkins_home/.ssh/edu360.pem"
-        EC2_USER = "ec2-user"
-        EC2_HOST = "35.154.117.119"
-        FRONTEND_BUCKET = "edu3601"
+        AWS_DEFAULT_REGION = 'ap-south-1'  // change if different
+        S3_BUCKET = 'edu3601'
+        EC2_USER = 'ec2-user'
+        EC2_HOST = '35.154.117.119'
+        PEM_KEY = '/var/jenkins_home/.ssh/edu360.pem'
     }
 
     stages {
@@ -26,38 +26,47 @@ pipeline {
 
         stage('Deploy Backend to EC2') {
             steps {
-                sh """
-                    scp -i ${SSH_KEY} -o StrictHostKeyChecking=no edu360-backend/target/*.jar ${EC2_USER}@${EC2_HOST}:/home/ec2-user/backend.jar
-                    ssh -i ${SSH_KEY} -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} 'pkill -f backend.jar || true'
-                    ssh -i ${SSH_KEY} -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} 'nohup java -jar /home/ec2-user/backend.jar > backend.log 2>&1 &'
-                """
+                sh '''
+                    echo "🚀 Deploying Backend to EC2..."
+                    scp -i ${PEM_KEY} -o StrictHostKeyChecking=no edu360-backend/target/Edu360-0.0.1-SNAPSHOT.jar ${EC2_USER}@${EC2_HOST}:/home/ec2-user/backend.jar
+                    ssh -i ${PEM_KEY} -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} "pkill -f backend.jar || true"
+                    ssh -i ${PEM_KEY} -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} "nohup java -jar /home/ec2-user/backend.jar > /home/ec2-user/backend.log 2>&1 &"
+                '''
             }
         }
 
         stage('Build Frontend') {
             steps {
                 dir('edu360-frontend') {
-                    sh 'npm install'
-                    sh 'npm run build'
+                    sh '''
+                        echo "⚙️ Installing Frontend Dependencies..."
+                        rm -rf node_modules package-lock.json || true
+                        npm cache clean --force
+                        npm install
+                        npm run build
+                    '''
                 }
             }
         }
 
         stage('Deploy Frontend to S3') {
             steps {
-                sh """
-                    aws s3 sync edu360-frontend/build/ s3://${FRONTEND_BUCKET}/ --delete
-                """
+                dir('edu360-frontend') {
+                    sh '''
+                        echo "🚀 Deploying Frontend to S3..."
+                        aws s3 sync build/ s3://${S3_BUCKET}/ --delete
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo "Edu360 Deployment Successful ✅"
+            echo "✅ Deployment Successful!"
         }
         failure {
-            echo "Deployment Failed ❌"
+            echo "❌ Deployment Failed!"
         }
     }
 }
